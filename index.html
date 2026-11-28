@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>modus — 工业模拟经营</title>
+
+    <!-- Rust Wasm 入口（Trunk 自动编译 src/lib.rs 的 cdylib） -->
+    <!--
+      wasm-bindgen 0.2.130 生成的中间 wasm 会丢掉 bulk-memory 特性标志，
+      而 wasm-opt -O3 严格校验（-O2 不查）导致构建失败；这里显式补齐模块实际
+      用到的特性。
+    -->
+    
+<script type="module">
+import init, * as bindings from './modus.js';
+const wasm = await init({ module_or_path: './modus_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+    <base href="./" />
+
+    <style>
+      html {
+        touch-action: manipulation;
+      }
+      body {
+        background: #2b2b2b; /* 克制、数据密集的暗色基调 */
+      }
+      @media (prefers-color-scheme: light) {
+        body {
+          background: #909090;
+        }
+      }
+      html,
+      body {
+        overflow: hidden;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: 100%;
+        width: 100%;
+      }
+      canvas {
+        margin: 0 auto;
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .centered {
+        margin: 0 auto;
+        display: block;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #f0f0f0;
+        font-size: 24px;
+        font-family: "Ubuntu-Light", Helvetica, sans-serif;
+        text-align: center;
+      }
+      .monospace {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      /* 转圈加载动画 */
+      .lds-dual-ring {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+      }
+      .lds-dual-ring:after {
+        content: " ";
+        display: block;
+        width: 24px;
+        height: 24px;
+        margin: 0px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        border-color: #fff transparent #fff transparent;
+        animation: lds-dual-ring 1.2s linear infinite;
+      }
+      @keyframes lds-dual-ring {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+<!-- COI:BEGIN (gzuidhof/coi-serviceworker) -->
+<script src="coi-serviceworker.js"></script>
+<!-- COI:END (gzuidhof/coi-serviceworker) -->
+  <link rel="modulepreload" href="./modus.js" crossorigin="anonymous" integrity="sha384-6H+gRFEHPHfKHgT/4kYInUy/HrGVWzcqhaej/ymsk7WbtUreJ/r5R8Hr1rWD+Ldi"><link rel="preload" href="./modus_bg.wasm" crossorigin="anonymous" integrity="sha384-JHGU1vX8Fw3Gt1XO55U1VF3mp6bAcCvOz1zE81c9Z8V0tgzWBJCt3fW6QYP7W3aX" as="fetch" type="application/wasm"></head>
+  <body>
+    <!-- WASM 会动态调整画布大小；id 在 main.rs 中硬编码，须保持一致 -->
+    <canvas id="the_canvas_id"></canvas>
+
+    <!-- 加载中文字 / 转圈，启动成功后由 main.rs 移除 -->
+    <div class="centered" id="loading_text">
+      <noscript>需要启用 JavaScript 才能使用本游戏</noscript>
+      <p class="monospace" style="font-size: 16px">正在加载 modus…</p>
+      <div class="lds-dual-ring"></div>
+    </div>
+  </body>
+</html>

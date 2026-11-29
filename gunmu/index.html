@@ -36,6 +36,50 @@
         outline: none;
         touch-action: none;
       }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #0a0c10;
+        color: #8b8f9e;
+        font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-align: center;
+        transition: opacity 160ms ease-out;
+        z-index: 10;
+      }
+      #boot .boot-title {
+        color: #48d6bf;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      #boot .boot-msg {
+        max-width: 46em;
+        white-space: pre-wrap;
+      }
+      #boot.boot-error .boot-title {
+        color: #f06e72;
+      }
+      #boot button {
+        margin-top: 6px;
+        padding: 7px 16px;
+        border: 1px solid #2a323d;
+        border-radius: 6px;
+        background: #131720;
+        color: #dee4eb;
+        font: inherit;
+        cursor: pointer;
+      }
+      #boot.boot-done {
+        opacity: 0;
+        pointer-events: none;
+      }
     </style>
     
 <script type="module">
@@ -52,5 +96,135 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
   <link rel="modulepreload" href="./gunmu-web-345d9fd8df459f20.js" crossorigin="anonymous" integrity="sha384-KK0Z0elswBwRU+0mddYu0XbT/Cp0l0YQCtY1tgMkQwVo5VJALwGR9Ce55B6b7o4B"><link rel="preload" href="./gunmu-web-345d9fd8df459f20_bg.wasm" crossorigin="anonymous" integrity="sha384-LvP4IYtQEu7fGUhS5GccK/bjNodfc6nCCwKQsixcpjif2Fw5Pm+i62pczhG6CcHl" as="fetch" type="application/wasm"></head>
   <body>
     <canvas id="gunmu_canvas" tabindex="0"></canvas>
+    <div id="boot" role="status" aria-live="polite">
+      <div class="boot-title">GUNMU</div>
+      <div class="boot-msg" id="boot-msg">Loading playground…</div>
+      <noscript>This playground needs JavaScript and WebAssembly.</noscript>
+    </div>
+    <script>
+      // Boot feedback plus recovery. Two failure modes have hit this page:
+      //   1. a cached index.html (Pages serves it with max-age=600) points at a
+      //      bundle the previous deploy deleted, so the module 404s and the
+      //      canvas stays black;
+      //   2. the wasm loads but the browser has no WebGL2, so the app cannot
+      //      start and only the background colour is visible.
+      // Both used to be silent. Show the reason, and self-heal the 404 case.
+      (function () {
+        var boot = document.getElementById("boot");
+        var msg = document.getElementById("boot-msg");
+        var failed = false;
+
+        function content(text, withReload) {
+          if (!boot) {
+            boot = document.createElement("div");
+            boot.id = "boot";
+            boot.className = "boot-error";
+            boot.innerHTML =
+              '<div class="boot-title">GUNMU</div><div class="boot-msg"></div>';
+            document.body.appendChild(boot);
+            msg = boot.querySelector(".boot-msg");
+          }
+          boot.classList.remove("boot-done");
+          boot.classList.add("boot-error");
+          msg.textContent = text;
+          if (withReload && !boot.querySelector("button")) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Reload";
+            button.addEventListener("click", function () {
+              location.reload();
+            });
+            boot.appendChild(button);
+          }
+        }
+
+        function fail(text) {
+          if (failed) return;
+          failed = true;
+          content(text, true);
+        }
+
+        function hide() {
+          if (!boot || failed) return;
+          boot.classList.add("boot-done");
+          setTimeout(function () {
+            if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+          }, 200);
+        }
+
+        window.addEventListener("TrunkApplicationStarted", function () {
+          // The wasm entry spawns the eframe runner asynchronously; give it a
+          // couple of frames so the first paint is behind the overlay.
+          requestAnimationFrame(function () {
+            requestAnimationFrame(hide);
+          });
+        }, { once: true });
+
+        function reloadOnce() {
+          var key = "gunmu:stale-reload:" + location.pathname;
+          try {
+            if (sessionStorage.getItem(key)) {
+              content(
+                "This page is still referring to a build that no longer exists.\nHard reload (Ctrl+Shift+R / Cmd+Shift+R) to fetch the current one.",
+                true
+              );
+              return;
+            }
+            sessionStorage.setItem(key, "1");
+          } catch (e) {
+            // Storage blocked: fall through and try a plain reload.
+          }
+          var url = new URL(location.href);
+          url.searchParams.set("build", Date.now().toString(36));
+          location.replace(url.toString());
+        }
+
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event.target;
+            if (target && target.tagName === "SCRIPT") {
+              reloadOnce();
+            } else if (event.message) {
+              fail("The playground crashed:\n" + event.message);
+            }
+          },
+          true
+        );
+
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event.reason;
+          var text = reason && reason.message ? reason.message : String(reason);
+          // wasm-bindgen rejects with the raw error text for load failures.
+          if (/Failed to fetch|404|Not Found|MIME/i.test(text)) {
+            reloadOnce();
+          } else {
+            fail("The playground crashed:\n" + text);
+          }
+        });
+
+        try {
+          if (!window.WebAssembly) {
+            fail("This browser does not support WebAssembly.");
+          } else if (!document.createElement("canvas").getContext("webgl2")) {
+            fail(
+              "This browser does not provide WebGL2, so the playground cannot start.\n" +
+                "Try a recent Chrome, Firefox or Safari with hardware acceleration enabled."
+            );
+          }
+        } catch (e) {
+          fail("WebGL2 check failed: " + e.message);
+        }
+
+        setTimeout(function () {
+          if (boot && boot.isConnected && !boot.classList.contains("boot-done")) {
+            fail(
+              "Still loading after 20 s.\n" +
+                "The wasm bundle is ~2.4 MB; check the network tab for a failed request."
+            );
+          }
+        }, 20000);
+      })();
+    </script>
   </body>
 </html>

@@ -83,8 +83,8 @@
     </style>
     
 <script type="module">
-import init, * as bindings from './gunmu-web-f7c22f78049812b1.js';
-const wasm = await init({ module_or_path: './gunmu-web-f7c22f78049812b1_bg.wasm' });
+import init, * as bindings from './gunmu-web-b5e71b0630c6c5ce.js';
+const wasm = await init({ module_or_path: './gunmu-web-b5e71b0630c6c5ce_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -93,7 +93,7 @@ window.wasmBindings = bindings;
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
-  <link rel="modulepreload" href="./gunmu-web-f7c22f78049812b1.js" crossorigin="anonymous" integrity="sha384-KK0Z0elswBwRU+0mddYu0XbT/Cp0l0YQCtY1tgMkQwVo5VJALwGR9Ce55B6b7o4B"><link rel="preload" href="./gunmu-web-f7c22f78049812b1_bg.wasm" crossorigin="anonymous" integrity="sha384-ga3xshWGveZiJBZSV+c2g0pAy0088jUQzat0uqKDCtPJ5kRt2/rCGTpW3s8P/lPt" as="fetch" type="application/wasm"></head>
+  <link rel="modulepreload" href="./gunmu-web-b5e71b0630c6c5ce.js" crossorigin="anonymous" integrity="sha384-pV286v7bftm7ZpTUaDHHsU2wp3fgBnWrD6wIM+zFONVOabJ79jK0phqijoh2Xw0T"><link rel="preload" href="./gunmu-web-b5e71b0630c6c5ce_bg.wasm" crossorigin="anonymous" integrity="sha384-Wu+c75SytonoTVduWHnog2c/ZLqNjflq/tnEiK1CHPYl82rptDjofuQwpHVR2xsJ" as="fetch" type="application/wasm"></head>
   <body>
     <canvas id="gunmu_canvas" tabindex="0"></canvas>
     <div id="boot" role="status" aria-live="polite">
